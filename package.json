@@ -1,0 +1,21 @@
+{
+  "name": "agent-lock-in",
+  "version": "1.0.0",
+  "description": "School AI agent with learner profiling - isolated from personal Hermes",
+  "main": "src/bot.js",
+  "scripts": {
+    "start": "node src/bot.js",
+    "dev": "nodemon src/bot.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.15.3",
+    "@libsql/client": "^0.17.3",
+    "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

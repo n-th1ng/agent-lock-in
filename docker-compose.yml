@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  lockin-agent:
+    build: .
+    container_name: agent-lock-in
+    ports:
+      - "3005:3005"
+      - "3010:3010"
+    environment:
+      - NODE_ENV=production
+      - DISCORD_TOKEN=${DISCORD_TOKEN}
+      - DISCORD_GUILD_ID=${DISCORD_GUILD_ID}
+      - DISCORD_ADMIN_ROLE_ID=${DISCORD_ADMIN_ROLE_ID}
+      - DISCORD_PUBLIC_CHANNEL_ID=${DISCORD_PUBLIC_CHANNEL_ID}
+      - BOT_NAME=${BOT_NAME:-Lock-In}
+      - TURSO_DATABASE_URL=${TURSO_DATABASE_URL}
+      - TURSO_AUTH_TOKEN=${TURSO_AUTH_TOKEN}
+      - NOTION_API_KEY=${NOTION_API_KEY}
+      - NOTION_PARENT_PAGE_ID=${NOTION_PARENT_PAGE_ID}
+      # No Hermes access — completely isolated
+      - HERMES_GATEWAY_URL=
+      - HERMES_API_KEY=
+    volumes:
+      - lockin-data:/app/data
+    restart: unless-stopped
+    networks:
+      - lockin-net
+
+volumes:
+  lockin-data:
+
+networks:
+  lockin-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
