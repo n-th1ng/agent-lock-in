@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIS Admin Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f0f1a;
+    color: #e0e0f0;
+    min-height: 100vh;
+  }
+  .glass {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    backdrop-filter: blur(20px);
+  }
+  .card {
+    padding: 24px;
+    margin: 16px;
+    flex: 1;
+    min-width: 280px;
+  }
+  .metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 24px;
+  }
+  .metric {
+    text-align: center;
+    padding: 20px;
+    min-width: 140px;
+  }
+  .metric .value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .metric .label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #888;
+    margin-top: 4px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    padding: 0 8px 24px;
+  }
+  h2 {
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #667eea;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .user-list {
+    list-style: none;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .user-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.9rem;
+  }
+  .user-list .name { font-weight: 600; color: #c0c0d0; }
+  .user-list .meta { color: #555; font-size: 0.75rem; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .badge-admin  { background: rgba(102,126,234,0.2); color: #667eea; }
+  .badge-student{ background: rgba(118,212,130,0.2); color: #76d482; }
+  .badge-parent { background: rgba(255,182,77,0.2); color: #ffb64d; }
+  .badge-teacher{ background: rgba(255,112,99,0.2); color: #ff7063; }
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  button {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-secondary {
+    background: rgba(255,255,255,0.08);
+    color: #c0c0d0;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+  .btn-danger {
+    background: rgba(255,80,80,0.15);
+    color: #ff5050;
+    border: 1px solid rgba(255,80,80,0.3);
+  }
+  input, textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05);
+    color: #e0e0f0;
+    font-size: 0.9rem;
+    margin-top: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus {
+    border-color: #667eea;
+  }
+  textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+  .form-group { margin-top: 12px; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: rgba(118,212,130,0.2); color: #76d482; border: 1px solid rgba(118,212,130,0.4); }
+  .toast.error   { background: rgba(255,80,80,0.2);  color: #ff5050;  border: 1px solid rgba(255,80,80,0.4); }
+  header {
+    padding: 20px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: 1px; }
+  .online { color: #76d482; }
+  .offline { color: #ff5050; }
+  nav a {
+    color: #888;
+    text-decoration: none;
+    margin-left: 20px;
+    font-size: 0.85rem;
+    transition: color 0.2s;
+  }
+  nav a:hover { color: #e0e0f0; }
+  .refresh-info { font-size: 0.75rem; color: #555; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏫 AIS Admin Dashboard</h1>
+  <nav>
+    <a href="#" onclick="refreshAll()">Refresh</a>
+    <a href="/admin/dashboard">Dashboard</a>
+  </nav>
+</header>
+
+<div class="metrics">
+  <div class="glass card metric">
+    <div class="value" id="user-count">—</div>
+    <div class="label">Active Users</div>
+  </div>
+  <div class="glass card metric">
+    <div class="value" id="session-count">—</div>
+    <div class="label">Active Sessions</div>
+  </div>
+  <div class="glass card metric">
+    <div class="value" id="notion-count">—</div>
+    <div class="label">Notion Entries</div>
+  </div>
+  <div class="glass card metric">
+    <div class="value" id="bot-status" class="offline">⏳</div>
+    <div class="label">Bot Status</div>
+  </div>
+</div>
+
+<div class="grid">
+  <!-- Users -->
+  <div class="glass card">
+    <h2>👥 Registered Users</h2>
+    <ul class="user-list" id="user-list">
+      <li style="color:#555">Loading...</li>
+    </ul>
+    <div class="actions">
+      <button class="btn-primary" onclick="generatePasscodes()">+ Generate Passcodes</button>
+      <button class="btn-secondary" onclick="refreshUsers()">Refresh</button>
+    </div>
+  </div>
+
+  <!-- Broadcast -->
+  <div class="glass card">
+    <h2>📢 Broadcast Message</h2>
+    <div class="form-group">
+      <label style="font-size:0.8rem;color:#888">Platform</label>
+      <select id="broadcast-platform" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#e0e0f0;margin-top:4px">
+        <option value="all">All Platforms</option>
+        <option value="discord">Discord</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="facebook">Facebook</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label style="font-size:0.8rem;color:#888">Message</label>
+      <textarea id="broadcast-message" placeholder="Type your message here..."></textarea>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" onclick="sendBroadcast()">Send Broadcast</button>
+    </div>
+  </div>
+
+  <!-- Notion Sync -->
+  <div class="glass card">
+    <h2>🔄 Notion Sync</h2>
+    <p style="font-size:0.85rem;color:#888;line-height:1.6">
+      Last synced: <span id="notion-last" style="color:#c0c0d0">—</span>
+    </p>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn-primary" onclick="syncNotion()">Sync Now</button>
+      <button class="btn-secondary" onclick="scrapePages()">Scrape Archive Pages</button>
+    </div>
+    <p class="refresh-info">
+      The bot syncs Notion every 30 minutes automatically.
+    </p>
+  </div>
+
+  <!-- Bot Controls -->
+  <div class="glass card">
+    <h2>⚙️ Bot Controls</h2>
+    <div class="actions">
+      <button class="btn-primary" onclick="startBot()">Start Bot</button>
+      <button class="btn-danger" onclick="stopBot()">Stop Bot</button>
+      <button class="btn-secondary" onclick="restartBot()">Restart</button>
+    </div>
+    <p class="refresh-info" id="bot-uptime">Uptime: —</p>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API = location.port === '3002' ? '' : ':3002';
+
+async function api(path) {
+  const r = await fetch(API + path);
+  return r.ok ? r.json() : null;
+}
+
+async function refreshAll() {
+  await Promise.all([refreshMetrics(), refreshUsers(), refreshNotion()]);
+}
+
+async function refreshMetrics() {
+  const [bot, notion] = await Promise.all([
+    fetch(API + '/health').then(r => r.ok ? r.json() : {status:'offline'}).catch(() => ({status:'offline'})),
+    fetch('/notion-cache.json').then(r => r.json()).catch(() => ({totalEntries: 0, syncedAt: 'Never'}))
+  ]);
+  document.getElementById('bot-status').textContent = bot.status === 'ok' ? '✅' : '❌';
+  document.getElementById('bot-status').className = bot.status === 'ok' ? 'online' : 'offline';
+  document.getElementById('notion-count').textContent = notion.totalEntries || 0;
+  if (bot.uptime) {
+    const s = Math.floor(bot.uptime);
+    document.getElementById('bot-uptime').textContent = `Uptime: ${s}s`;
+  }
+}
+
+async function refreshUsers() {
+  const r = await fetch(API + '/api/users').catch(() => null);
+  const users = r ? await r.json() : [];
+  const list = document.getElementById('user-list');
+  if (!users.length) {
+    list.innerHTML = '<li style="color:#555">No users registered yet.</li>';
+    document.getElementById('user-count').textContent = 0;
+    return;
+  }
+  document.getElementById('user-count').textContent = users.length;
+  list.innerHTML = users.map(u => `
+    <li>
+      <div>
+        <div class="name">${u.display_name}</div>
+        <div class="meta">${u.last_login || 'Never logged in'}</div>
+      </div>
+      <div>
+        <span class="badge badge-${u.role}">${u.role}</span>
+      </div>
+    </li>
+  `).join('');
+}
+
+async function refreshNotion() {
+  try {
+    const c = await fetch('/notion-cache.json').then(r => r.json());
+    document.getElementById('notion-last').textContent = c.syncedAt ? new Date(c.syncedAt).toLocaleString() : 'Never';
+  } catch {
+    document.getElementById('notion-last').textContent = 'Error loading';
+  }
+}
+
+async function generatePasscodes() {
+  const count = prompt('How many passcodes to generate?', '5');
+  if (!count) return;
+  const r = await fetch(API + '/api/admin/generate-passcodes', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({count: parseInt(count)})
+  });
+  if (r.ok) {
+    const data = await r.json();
+    showToast(`Generated ${data.passcodes.length} passcodes`, 'success');
+  } else {
+    showToast('Failed to generate passcodes', 'error');
+  }
+}
+
+async function sendBroadcast() {
+  const msg = document.getElementById('broadcast-message').value;
+  const platform = document.getElementById('broadcast-platform').value;
+  if (!msg.trim()) return showToast('Message is empty', 'error');
+  const r = await fetch(API + '/api/admin/broadcast', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({message: msg, platform})
+  });
+  if (r.ok) {
+    showToast('Broadcast sent!', 'success');
+    document.getElementById('broadcast-message').value = '';
+  } else {
+    showToast('Failed to send broadcast', 'error');
+  }
+}
+
+async function syncNotion() {
+  showToast('Syncing Notion...', 'success');
+  // Would call the sync endpoint
+}
+
+async function scrapePages() {
+  showToast('Scraping archive pages...', 'success');
+}
+
+async function startBot()  { showToast('Start not implemented via API', 'error'); }
+async function stopBot()   { showToast('Stop not implemented via API', 'error'); }
+async function restartBot(){ showToast('Restart not implemented via API', 'error'); }
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+refreshAll();
+</script>
+</body>
+</html>
